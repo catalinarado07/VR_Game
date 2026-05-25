@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -30,6 +30,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
     [SerializeField] private int maxActiveObjects = 100; // Limita maxima pentru GPU
     [SerializeField] private int objectsPerTrigger = 8;    // Cate plante incercam sa spawnam la un pas
     [SerializeField] private float minDistanceBetweenObjects = 2f; // Evita suprapunerea
+    [SerializeField] private LayerMask faunaLayerMask; // Îți va permite să bifezi layerele direct din Unity
 
     [Header("Configuratie Biomuri")]
     [SerializeField] private List<BiomConfig> biomes;
@@ -145,7 +146,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
             spawnPos.y = terrain.SampleHeight(spawnPos) + terrain.transform.position.y;
 
-            if (IsPositionTooCrowded(spawnPos)) continue;
+            //if (IsPositionTooCrowded(spawnPos)) continue;
 
             // Filtram direct dupa referinta de TerrainLayer gasita sub pozitie
             TerrainLayer currentLayer = GetTerrainLayerAtPosition(spawnPos);
@@ -199,7 +200,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
             Vector3 spawnPos = new Vector3(player.position.x + randomPoint.x, 0, player.position.z + randomPoint.y);
             spawnPos.y = terrain.SampleHeight(spawnPos) + terrain.transform.position.y;
 
-            if (IsPositionTooCrowded(spawnPos)) continue;
+            //if (IsPositionTooCrowded(spawnPos)) continue;
 
             TerrainLayer layer = GetTerrainLayerAtPosition(spawnPos);
             if (layer == null) continue;
@@ -248,13 +249,15 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
     private bool IsPositionTooCrowded(Vector3 targetPos)
     {
-        for (int i = 0; i < activeObjects.Count; i++)
+        // PhysX verifică zona folosind masca flexibilă configurată de tine în Inspector
+        Collider[] hitColliders = Physics.OverlapSphere(targetPos, minDistanceBetweenObjects, faunaLayerMask);
+
+        // Dacă a găsit cel puțin un collider pe layerele bifate, locul e ocupat
+        if (hitColliders.Length > 0)
         {
-            if (activeObjects[i] != null && Vector3.Distance(targetPos, activeObjects[i].transform.position) < minDistanceBetweenObjects)
-            {
-                return true;
-            }
+            return true;
         }
+
         return false;
     }
 
