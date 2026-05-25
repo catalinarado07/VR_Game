@@ -43,6 +43,8 @@ public class AdvancedFaunaSystem : MonoBehaviour
     private Dictionary<TerrainLayer, Queue<GameObject>> objectPools = new Dictionary<TerrainLayer, Queue<GameObject>>();
     private List<GameObject> activeObjects = new List<GameObject>();
     private TerrainData terrainData;
+    [SerializeField] private float cleanupInterval; // Cât de des verifici (0.5 = de două ori pe secundă)
+    private float cleanupTimer; // Variabila care măsoară timpul scurs
 
     private void Start()
     {
@@ -52,7 +54,8 @@ public class AdvancedFaunaSystem : MonoBehaviour
             enabled = false;
             return;//verificare
         }
-
+        cleanupTimer = 0f;
+        cleanupInterval = 0.2f;
         terrainData = terrain.terrainData;
         lastPlayerPosition = player.position;
 
@@ -66,11 +69,17 @@ public class AdvancedFaunaSystem : MonoBehaviour
     private void Update()
     {
         // Verificam deplasarea playerului (reducere masiva a consumului CPU in VR)
+        cleanupTimer += Time.deltaTime;
+        if (cleanupTimer >= cleanupInterval)
+        {           
+            CleanupFarObjects();
+            cleanupTimer = 0f;
+        }
         if (Vector3.Distance(player.position, lastPlayerPosition) > checkThreshold)
         {
+            
             lastPlayerPosition = player.position;
-
-            CleanupFarObjects();
+                   
             GenerateFaunaInRing();
         }
     }
@@ -172,19 +181,21 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
     private void CleanupFarObjects()
     {
+        
         for (int i = activeObjects.Count - 1; i >= 0; i--)
         {
-            GameObject obj = activeObjects[i];
-
+            GameObject obj = activeObjects[i];            
             if (obj == null)
             {
                 activeObjects.RemoveAt(i);
                 continue;
             }
 
-            // Daca distanta e mai mare de 60m, trimitem inapoi in pool pe baza layer-ului de sub el
-            if (Vector3.Distance(player.position, obj.transform.position) > cleanupRadius)
+            Vector3 diferenta = player.position - obj.transform.position;
+            diferenta.y = 0f;//ca atunci cand calculez distanta sa nu ia in calcul altitudinea obiectului
+            if (diferenta.sqrMagnitude > (cleanupRadius * cleanupRadius))//sqrMagnitude pentru eficienta (nu extrage radical din distanta)
             {
+                
                 activeObjects.RemoveAt(i);
                 TerrainLayer layer = GetTerrainLayerAtPosition(obj.transform.position);
                 ReturnToPool(obj, layer);
