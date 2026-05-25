@@ -146,7 +146,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
             spawnPos.y = terrain.SampleHeight(spawnPos) + terrain.transform.position.y;
 
-            //if (IsPositionTooCrowded(spawnPos)) continue;
+            if (IsPositionTooCrowded(spawnPos)) continue;
 
             // Filtram direct dupa referinta de TerrainLayer gasita sub pozitie
             TerrainLayer currentLayer = GetTerrainLayerAtPosition(spawnPos);
@@ -200,7 +200,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
             Vector3 spawnPos = new Vector3(player.position.x + randomPoint.x, 0, player.position.z + randomPoint.y);
             spawnPos.y = terrain.SampleHeight(spawnPos) + terrain.transform.position.y;
 
-            //if (IsPositionTooCrowded(spawnPos)) continue;
+            if (IsPositionTooCrowded(spawnPos)) continue;
 
             TerrainLayer layer = GetTerrainLayerAtPosition(spawnPos);
             if (layer == null) continue;
@@ -249,10 +249,11 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
     private bool IsPositionTooCrowded(Vector3 targetPos)
     {
-        // PhysX verifică zona folosind masca flexibilă configurată de tine în Inspector
-        Collider[] hitColliders = Physics.OverlapSphere(targetPos, minDistanceBetweenObjects, faunaLayerMask);
 
-        // Dacă a găsit cel puțin un collider pe layerele bifate, locul e ocupat
+        int faunaLayerMask = 1 << 3; //Fauna layer
+
+        Collider[] hitColliders = Physics.OverlapSphere(targetPos, minDistanceBetweenObjects, faunaLayerMask);//verifica daca sunt la o distanta mai mica de minDistanceBetweenObjects fata de alte obiecte din Fauna layer 
+
         if (hitColliders.Length > 0)
         {
             return true;
