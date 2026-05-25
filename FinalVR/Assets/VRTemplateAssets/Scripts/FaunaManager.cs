@@ -27,7 +27,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
     [SerializeField] private float checkThreshold = 5f; // Distanta parcursa pentru verificare
 
     [Header("Controlul Densitatatii (Resource Budgeting)")]
-    [SerializeField] private int maxActiveObjects = 100; // Limita maxima pentru GPU
+    [SerializeField] private int maxActiveObjects = 70; // Limita maxima pentru GPU
     [SerializeField] private int objectsPerTrigger = 8;    // Cate plante incercam sa spawnam la un pas
     [SerializeField] private float minDistanceBetweenObjects = 2f; // Evita suprapunerea
     [SerializeField] private LayerMask faunaLayerMask; // Îți va permite să bifezi layerele direct din Unity
@@ -162,7 +162,8 @@ public class AdvancedFaunaSystem : MonoBehaviour
                 if (faunaObj != null)
                 {
                     faunaObj.transform.position = spawnPos;
-                    faunaObj.transform.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+                    float randomYRotation = Random.Range(0f, 360f);
+                    faunaObj.transform.rotation = Quaternion.Euler(-90f, randomYRotation, 0f);
                     activeObjects.Add(faunaObj);
                 }
             }
@@ -213,6 +214,11 @@ public class AdvancedFaunaSystem : MonoBehaviour
                 if (obj != null)
                 {
                     obj.transform.position = spawnPos;
+
+                    float randomYRotation = Random.Range(0f, 360f);
+                    obj.transform.rotation = Quaternion.Euler(-90f, randomYRotation, 0f);
+
+
                     activeObjects.Add(obj);
                 }
             }
