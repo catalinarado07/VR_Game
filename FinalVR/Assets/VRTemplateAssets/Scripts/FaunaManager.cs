@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -30,46 +31,62 @@ public class AdvancedFaunaSystem : MonoBehaviour
     [SerializeField] private int maxActiveObjects = 70; // Limita maxima pentru GPU
     [SerializeField] private int objectsPerTrigger = 8;    // Cate plante incercam sa spawnam la un pas
     [SerializeField] private float minDistanceBetweenObjects = 2f; // Evita suprapunerea
-    [SerializeField] private LayerMask faunaLayerMask; 
+    [SerializeField] private LayerMask faunaLayerMask;
 
     [Header("Configuratie Biomuri")]
     [SerializeField] private List<BiomConfig> biomes;
 
     // State Intern
     private Vector3 lastPlayerPosition;
-    private int currentPhase = 0; // 0 = Faza 1, 1 = Faza 2, 2 = Faza 3
+    public static int CurrentPhase { get; private set; } = 0; // 0 = Faza 1, 1 = Faza 2, 2 = Faza 3
+
+    // Înlocuit: Folosim o listă internă sigură în locul evenimentului static volatil
+    private List<PreplacedTree> registeredTrees = new List<PreplacedTree>();
 
     [Header("Setari Timp Faze (Varianta B)")]
-    [SerializeField] private float durationPhase1 = 1800f; // Timpul in secunde pentru Faza 1 (ex: 1800s = 30 min)
-    [SerializeField] private float durationPhase2 = 3600f; // Timpul in secunde pentru Faza 2 (ex: 3600s = 60 min)
+    [SerializeField] private float durationPhase1 = 3f; // Timpul in secunde pentru Faza 1
+    [SerializeField] private float durationPhase2 = 3600f; // Timpul in secunde pentru Faza 2
     private float nextPhaseTime; // Retine momentul exact cand se va schimba urmatoarea faza
 
     // Structuri pentru Object Pooling si Tracking
-    // Modificat: Cheia este acum GameObject (Prefab-ul sursa) pentru a nu amesteca fazele in aceeasi coada
     private Dictionary<GameObject, Queue<GameObject>> objectPools = new Dictionary<GameObject, Queue<GameObject>>();
     private List<GameObject> activeObjects = new List<GameObject>();
     private TerrainData terrainData;
-    [SerializeField] private float cleanupInterval; // Cât de des verifici (0.5 = de două ori pe secundă)
+    [SerializeField] private float cleanupInterval; // Cât de des verifici
     private float cleanupTimer; // Variabila care măsoară timpul scurs
+
+    // Metodă publică nouă pentru a permite copacilor să se înregistreze la start
+    public void RegisterPreplacedTree(PreplacedTree tree)
+    {
+        if (!registeredTrees.Contains(tree))
+        {
+            registeredTrees.Add(tree);
+        }
+    }
+
+    private void Awake()
+    {
+        CurrentPhase = 0;
+        registeredTrees.Clear(); // Ne asigurăm că lista e complet goală la fiecare apăsare de Play
+    }
 
     private void Start()
     {
+        CurrentPhase = 0;
         if (player == null || terrain == null)
         {
             Debug.LogError("[FaunaSystem] Lipsesc referintele catre Player sau Terrain!");
             enabled = false;
-            return;//verificare
+            return; // verificare
         }
         terrainData = terrain.terrainData;
         lastPlayerPosition = player.position;
 
         InitializePools();
 
-        // Fixam momentul exact in viitor cand trebuie sa trecem la Faza 2
-        nextPhaseTime = Time.time + durationPhase1;
-
-        // Faza initiala: Umplem discul din jurul playerului
         SpawnInitialArea();
+
+        nextPhaseTime = Time.time + durationPhase1;
     }
 
     private void Update()
@@ -77,16 +94,28 @@ public class AdvancedFaunaSystem : MonoBehaviour
         // ==============================
         // LOGICA TEMPORALA AUTOMATA 
         // ==============================
-        if (currentPhase == 0 && Time.time >= nextPhaseTime)
+        if (CurrentPhase == 0 && Time.time >= nextPhaseTime)
         {
-            currentPhase = 1; // Faza 2
+            CurrentPhase = 1; // Faza 2
             nextPhaseTime = Time.time + durationPhase2; // Fixam momentul pentru Faza 3
             Debug.Log("[Ecosistem VR] Trecere la Faza 2.");
+
+            // Actualizăm direct toți copacii înregistrați
+            foreach (var tree in registeredTrees)
+            {
+                if (tree != null) tree.HandlePhaseChanged(CurrentPhase);
+            }
         }
-        else if (currentPhase == 1 && Time.time >= nextPhaseTime)
+        else if (CurrentPhase == 1 && Time.time >= nextPhaseTime)
         {
-            currentPhase = 2; // Faza 3
+            CurrentPhase = 2; // Faza 3
             Debug.Log("[Ecosistem VR] Trecere la Faza 3.");
+
+            // Actualizăm direct toți copacii înregistrați
+            foreach (var tree in registeredTrees)
+            {
+                if (tree != null) tree.HandlePhaseChanged(CurrentPhase);
+            }
         }
 
         cleanupTimer += Time.deltaTime;
@@ -97,9 +126,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
         }
         if (Vector3.Distance(player.position, lastPlayerPosition) > checkThreshold)
         {
-
             lastPlayerPosition = player.position;
-
             GenerateFaunaInRing();
         }
     }
@@ -135,7 +162,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
         if (activePrefabsList == null || activePrefabsList.Count == 0) return null;
 
         // Alegem un prefab tinta din lista fazei curente
-        GameObject targetPrefab = activePrefabsList[Random.Range(0, activePrefabsList.Count)];
+        GameObject targetPrefab = activePrefabsList[UnityEngine.Random.Range(0, activePrefabsList.Count)];
 
         // Reciclare din Pool bazat pe prefab-ul specific ales
         if (objectPools.ContainsKey(targetPrefab) && objectPools[targetPrefab].Count > 0)
@@ -184,8 +211,8 @@ public class AdvancedFaunaSystem : MonoBehaviour
         for (int i = 0; i < objectsPerTrigger; i++)
         {
             // Calculam coordonatele obiectului
-            Vector2 randomDirection = Random.insideUnitCircle.normalized;//directia in care sa se genereze noul obiect
-            float randomRadius = Random.Range(spawnRadiusMin, spawnRadiusMax);//distanta la care se genereaza
+            Vector2 randomDirection = UnityEngine.Random.insideUnitCircle.normalized; //directia in care sa se genereze noul obiect
+            float randomRadius = UnityEngine.Random.Range(spawnRadiusMin, spawnRadiusMax); //distanta la care se genereaza
 
             Vector3 spawnPos = new Vector3(
                 player.position.x + (randomDirection.x * randomRadius),
@@ -211,7 +238,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
                 if (faunaObj != null)
                 {
                     faunaObj.transform.position = spawnPos;
-                    float randomYRotation = Random.Range(0f, 360f);
+                    float randomYRotation = UnityEngine.Random.Range(0f, 360f);
                     faunaObj.transform.rotation = Quaternion.Euler(-90f, randomYRotation, 0f);
                     activeObjects.Add(faunaObj);
                 }
@@ -221,7 +248,6 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
     private void CleanupFarObjects()
     {
-
         for (int i = activeObjects.Count - 1; i >= 0; i--)
         {
             GameObject obj = activeObjects[i];
@@ -235,7 +261,6 @@ public class AdvancedFaunaSystem : MonoBehaviour
             diferenta.y = 0f;//ca atunci cand calculez distanta sa nu ia in calcul altitudinea obiectului
             if (diferenta.sqrMagnitude > (cleanupRadius * cleanupRadius))//sqrMagnitude pentru eficienta (nu extrage radical din distanta)
             {
-
                 activeObjects.RemoveAt(i);
                 TerrainLayer layer = GetTerrainLayerAtPosition(obj.transform.position);
                 ReturnToPool(obj, layer);
@@ -248,7 +273,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
         int initialSpawnCount = maxActiveObjects / 2;
         for (int i = 0; i < initialSpawnCount; i++)
         {
-            Vector2 randomPoint = Random.insideUnitCircle * spawnRadiusMin;
+            Vector2 randomPoint = UnityEngine.Random.insideUnitCircle * spawnRadiusMin;
             Vector3 spawnPos = new Vector3(player.position.x + randomPoint.x, 0, player.position.z + randomPoint.y);
             spawnPos.y = terrain.SampleHeight(spawnPos) + terrain.transform.position.y;
 
@@ -266,9 +291,8 @@ public class AdvancedFaunaSystem : MonoBehaviour
                 {
                     obj.transform.position = spawnPos;
 
-                    float randomYRotation = Random.Range(0f, 360f);
+                    float randomYRotation = UnityEngine.Random.Range(0f, 360f);
                     obj.transform.rotation = Quaternion.Euler(-90f, randomYRotation, 0f);
-
 
                     activeObjects.Add(obj);
                 }
@@ -277,15 +301,11 @@ public class AdvancedFaunaSystem : MonoBehaviour
     }
 
     // ==========================================
-    // 3. LOGICA TEMPORALA (CORUTINA ELIMINATA conform Variantei B)
-    // ==========================================
-
-    // ==========================================
     // 4. METODE HELPER DE COLOANA
     // ==========================================
     private List<GameObject> GetPrefabsForCurrentPhase(BiomConfig biom)
     {
-        switch (currentPhase)
+        switch (CurrentPhase)
         {
             case 0: return biom.phase1Prefabs;
             case 1: return biom.phase2Prefabs;
@@ -296,10 +316,9 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
     private bool IsPositionTooCrowded(Vector3 targetPos)
     {
-
         int faunaLayerMask = 1 << 3; //Fauna layer
 
-        Collider[] hitColliders = Physics.OverlapSphere(targetPos, minDistanceBetweenObjects, faunaLayerMask);//verifica daca sunt la o distanta mai mica de minDistanceBetweenObjects fata de alte obiecte din Fauna layer 
+        Collider[] hitColliders = Physics.OverlapSphere(targetPos, minDistanceBetweenObjects, faunaLayerMask);
 
         if (hitColliders.Length > 0)
         {
@@ -313,13 +332,13 @@ public class AdvancedFaunaSystem : MonoBehaviour
     {
         int mapX = Mathf.RoundToInt(((worldPos.x - terrain.transform.position.x) / terrainData.size.x) * terrainData.alphamapWidth);
         int mapZ = Mathf.RoundToInt(((worldPos.z - terrain.transform.position.z) / terrainData.size.z) * terrainData.alphamapHeight);
-        //calculeaza pixelul exact unde vrem sa generam planta
+
         if (mapX < 0 || mapX >= terrainData.alphamapWidth || mapZ < 0 || mapZ >= terrainData.alphamapHeight)
         {
             return null;
         }
 
-        float[,,] splatmapData = terrainData.GetAlphamaps(mapX, mapZ, 1, 1);//extrage matrice pixelului
+        float[,,] splatmapData = terrainData.GetAlphamaps(mapX, mapZ, 1, 1);
 
         float maxMix = 0f;
         int maxIndex = 0;
@@ -331,12 +350,11 @@ public class AdvancedFaunaSystem : MonoBehaviour
                 maxMix = splatmapData[0, 0, n];
                 maxIndex = n;
             }
-        }        
+        }
         if (terrainData.terrainLayers.Length > maxIndex)
         {
             return terrainData.terrainLayers[maxIndex];
         }
-        //se afla textura predominanta de pe pixelul respectiv
         return null;
     }
 }
