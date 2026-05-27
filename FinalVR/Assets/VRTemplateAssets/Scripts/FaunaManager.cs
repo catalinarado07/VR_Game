@@ -11,9 +11,9 @@ public class AdvancedFaunaSystem : MonoBehaviour
         public TerrainLayer terrainLayer;
 
         [Header("Prefab-uri pe Faze de Timp")]
-        public List<GameObject> phase1Prefabs; // Flori, iarba mica
-        public List<GameObject> phase2Prefabs; // Arbusti, tufisuri
-        public List<GameObject> phase3Prefabs; // Copaci mari, fauna densa
+        public List<GameObject> phase1Prefabs; // Stage1 (fauna sanatoasa)
+        public List<GameObject> phase2Prefabs; // Stage2 (fauna degradata)
+        public List<GameObject> phase3Prefabs; // Stage3 (fauna moarta)
     }
 
     [Header("Referinte Nucleu")]
@@ -30,7 +30,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
     [SerializeField] private int maxActiveObjects = 70; // Limita maxima pentru GPU
     [SerializeField] private int objectsPerTrigger = 8;    // Cate plante incercam sa spawnam la un pas
     [SerializeField] private float minDistanceBetweenObjects = 2f; // Evita suprapunerea
-    [SerializeField] private LayerMask faunaLayerMask; // Îți va permite să bifezi layerele direct din Unity
+    [SerializeField] private LayerMask faunaLayerMask; 
 
     [Header("Configuratie Biomuri")]
     [SerializeField] private List<BiomConfig> biomes;
@@ -38,6 +38,11 @@ public class AdvancedFaunaSystem : MonoBehaviour
     // State Intern
     private Vector3 lastPlayerPosition;
     private int currentPhase = 0; // 0 = Faza 1, 1 = Faza 2, 2 = Faza 3
+
+    [Header("Setari Timp Faze (Varianta B)")]
+    [SerializeField] private float durationPhase1 = 1800f; // Timpul in secunde pentru Faza 1 (ex: 1800s = 30 min)
+    [SerializeField] private float durationPhase2 = 3600f; // Timpul in secunde pentru Faza 2 (ex: 3600s = 60 min)
+    private float nextPhaseTime; // Retine momentul exact cand se va schimba urmatoarea faza
 
     // Structuri pentru Object Pooling si Tracking
     // Modificat: Cheia este acum GameObject (Prefab-ul sursa) pentru a nu amesteca fazele in aceeasi coada
@@ -59,7 +64,9 @@ public class AdvancedFaunaSystem : MonoBehaviour
         lastPlayerPosition = player.position;
 
         InitializePools();
-        StartCoroutine(TemporalPhaseRoutine());
+
+        // Fixam momentul exact in viitor cand trebuie sa trecem la Faza 2
+        nextPhaseTime = Time.time + durationPhase1;
 
         // Faza initiala: Umplem discul din jurul playerului
         SpawnInitialArea();
@@ -67,6 +74,21 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
     private void Update()
     {
+        // ==============================
+        // LOGICA TEMPORALA AUTOMATA 
+        // ==============================
+        if (currentPhase == 0 && Time.time >= nextPhaseTime)
+        {
+            currentPhase = 1; // Faza 2
+            nextPhaseTime = Time.time + durationPhase2; // Fixam momentul pentru Faza 3
+            Debug.Log("[Ecosistem VR] Trecere la Faza 2.");
+        }
+        else if (currentPhase == 1 && Time.time >= nextPhaseTime)
+        {
+            currentPhase = 2; // Faza 3
+            Debug.Log("[Ecosistem VR] Trecere la Faza 3.");
+        }
+
         cleanupTimer += Time.deltaTime;
         if (cleanupTimer >= cleanupInterval)
         {
@@ -255,18 +277,8 @@ public class AdvancedFaunaSystem : MonoBehaviour
     }
 
     // ==========================================
-    // 3. LOGICA TEMPORALA (CORUTINA)
+    // 3. LOGICA TEMPORALA (CORUTINA ELIMINATA conform Variantei B)
     // ==========================================
-    private IEnumerator TemporalPhaseRoutine()
-    {
-        yield return new WaitForSeconds(30f);
-        currentPhase = 1; // Faza 2
-        Debug.Log("[Ecosistem VR] Trecere la Faza 2.");
-
-        yield return new WaitForSeconds(60f);
-        currentPhase = 2; // Faza 3 
-        Debug.Log("[Ecosistem VR] Trecere la Faza 3.");
-    }
 
     // ==========================================
     // 4. METODE HELPER DE COLOANA
@@ -297,18 +309,17 @@ public class AdvancedFaunaSystem : MonoBehaviour
         return false;
     }
 
-    // Aceasta metoda returneaza acum obiectul exact de tip TerrainLayer gasit pe sol
     private TerrainLayer GetTerrainLayerAtPosition(Vector3 worldPos)
     {
         int mapX = Mathf.RoundToInt(((worldPos.x - terrain.transform.position.x) / terrainData.size.x) * terrainData.alphamapWidth);
         int mapZ = Mathf.RoundToInt(((worldPos.z - terrain.transform.position.z) / terrainData.size.z) * terrainData.alphamapHeight);
-
+        //calculeaza pixelul exact unde vrem sa generam planta
         if (mapX < 0 || mapX >= terrainData.alphamapWidth || mapZ < 0 || mapZ >= terrainData.alphamapHeight)
         {
             return null;
         }
 
-        float[,,] splatmapData = terrainData.GetAlphamaps(mapX, mapZ, 1, 1);
+        float[,,] splatmapData = terrainData.GetAlphamaps(mapX, mapZ, 1, 1);//extrage matrice pixelului
 
         float maxMix = 0f;
         int maxIndex = 0;
@@ -320,19 +331,16 @@ public class AdvancedFaunaSystem : MonoBehaviour
                 maxMix = splatmapData[0, 0, n];
                 maxIndex = n;
             }
-        }
-
-        // Returneaza direct referinta TerrainLayer-ului din vectorul de straturi al terenului
+        }        
         if (terrainData.terrainLayers.Length > maxIndex)
         {
             return terrainData.terrainLayers[maxIndex];
         }
-
+        //se afla textura predominanta de pe pixelul respectiv
         return null;
     }
 }
 
-// Clasa Helper necesara pentru ca scriptul sa poata mapa clonele inapoi la listele lor specifice din pool
 public class PoolIdentifier : MonoBehaviour
 {
     public GameObject sourcePrefab;
