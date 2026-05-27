@@ -17,7 +17,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
     }
 
     [Header("Referinte Nucleu")]
-    [SerializeField] private Transform player; 
+    [SerializeField] private Transform player;
     [SerializeField] private Terrain terrain;
 
     [Header("Setari Distanta (Inele Concentrice)")]
@@ -40,7 +40,8 @@ public class AdvancedFaunaSystem : MonoBehaviour
     private int currentPhase = 0; // 0 = Faza 1, 1 = Faza 2, 2 = Faza 3
 
     // Structuri pentru Object Pooling si Tracking
-    private Dictionary<TerrainLayer, Queue<GameObject>> objectPools = new Dictionary<TerrainLayer, Queue<GameObject>>();
+    // Modificat: Cheia este acum GameObject (Prefab-ul sursa) pentru a nu amesteca fazele in aceeasi coada
+    private Dictionary<GameObject, Queue<GameObject>> objectPools = new Dictionary<GameObject, Queue<GameObject>>();
     private List<GameObject> activeObjects = new List<GameObject>();
     private TerrainData terrainData;
     [SerializeField] private float cleanupInterval; // Cât de des verifici (0.5 = de două ori pe secundă)
@@ -54,32 +55,29 @@ public class AdvancedFaunaSystem : MonoBehaviour
             enabled = false;
             return;//verificare
         }
-        cleanupTimer = 0f;
-        cleanupInterval = 0.2f;
         terrainData = terrain.terrainData;
         lastPlayerPosition = player.position;
 
         InitializePools();
         StartCoroutine(TemporalPhaseRoutine());
 
-        // Faza initiala: Umplem discul de 0-30m la start
+        // Faza initiala: Umplem discul din jurul playerului
         SpawnInitialArea();
     }
 
     private void Update()
     {
-        // Verificam deplasarea playerului (reducere masiva a consumului CPU in VR)
         cleanupTimer += Time.deltaTime;
         if (cleanupTimer >= cleanupInterval)
-        {           
+        {
             CleanupFarObjects();
             cleanupTimer = 0f;
         }
         if (Vector3.Distance(player.position, lastPlayerPosition) > checkThreshold)
         {
-            
+
             lastPlayerPosition = player.position;
-                   
+
             GenerateFaunaInRing();
         }
     }
@@ -91,9 +89,21 @@ public class AdvancedFaunaSystem : MonoBehaviour
     {
         foreach (var config in biomes)
         {
-            if (config.terrainLayer != null && !objectPools.ContainsKey(config.terrainLayer))
+            // Inregistram toate prefab-urile din toate fazele in dictionarul de pool-uri
+            RegisterPrefabsToPool(config.phase1Prefabs);
+            RegisterPrefabsToPool(config.phase2Prefabs);
+            RegisterPrefabsToPool(config.phase3Prefabs);
+        }
+    }
+
+    private void RegisterPrefabsToPool(List<GameObject> prefabs)
+    {
+        if (prefabs == null) return;
+        foreach (var prefab in prefabs)
+        {
+            if (prefab != null && !objectPools.ContainsKey(prefab))
             {
-                objectPools.Add(config.terrainLayer, new Queue<GameObject>());
+                objectPools.Add(prefab, new Queue<GameObject>());
             }
         }
     }
@@ -102,12 +112,13 @@ public class AdvancedFaunaSystem : MonoBehaviour
     {
         if (activePrefabsList == null || activePrefabsList.Count == 0) return null;
 
-        TerrainLayer layerKey = config.terrainLayer;
+        // Alegem un prefab tinta din lista fazei curente
+        GameObject targetPrefab = activePrefabsList[Random.Range(0, activePrefabsList.Count)];
 
-        // Reciclare din Pool
-        if (objectPools.ContainsKey(layerKey) && objectPools[layerKey].Count > 0)
+        // Reciclare din Pool bazat pe prefab-ul specific ales
+        if (objectPools.ContainsKey(targetPrefab) && objectPools[targetPrefab].Count > 0)
         {
-            GameObject obj = objectPools[layerKey].Dequeue();
+            GameObject obj = objectPools[targetPrefab].Dequeue();
             if (obj != null)
             {
                 obj.SetActive(true);
@@ -116,17 +127,24 @@ public class AdvancedFaunaSystem : MonoBehaviour
         }
 
         // Instantiere doar daca pool-ul e gol
-        GameObject randomPrefab = activePrefabsList[Random.Range(0, activePrefabsList.Count)];
-        GameObject newObj = Instantiate(randomPrefab, transform);
+        GameObject newObj = Instantiate(targetPrefab, transform);
+
+        // Atasam identificatorul ca obiectul sa stie in ce coada sa se intoarca la cleanup
+        PoolIdentifier id = newObj.AddComponent<PoolIdentifier>();
+        id.sourcePrefab = targetPrefab;
+
         return newObj;
     }
 
     private void ReturnToPool(GameObject obj, TerrainLayer layer)
     {
-        if (layer != null && objectPools.ContainsKey(layer))
+        if (obj == null) return;
+
+        PoolIdentifier id = obj.GetComponent<PoolIdentifier>();
+        if (id != null && id.sourcePrefab != null && objectPools.ContainsKey(id.sourcePrefab))
         {
             obj.SetActive(false);
-            objectPools[layer].Enqueue(obj);
+            objectPools[id.sourcePrefab].Enqueue(obj);
         }
         else
         {
@@ -143,9 +161,9 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
         for (int i = 0; i < objectsPerTrigger; i++)
         {
-            // Calculam punctul in inelul de 30m - 50m
-            Vector2 randomDirection = Random.insideUnitCircle.normalized;
-            float randomRadius = Random.Range(spawnRadiusMin, spawnRadiusMax);
+            // Calculam coordonatele obiectului
+            Vector2 randomDirection = Random.insideUnitCircle.normalized;//directia in care sa se genereze noul obiect
+            float randomRadius = Random.Range(spawnRadiusMin, spawnRadiusMax);//distanta la care se genereaza
 
             Vector3 spawnPos = new Vector3(
                 player.position.x + (randomDirection.x * randomRadius),
@@ -181,10 +199,10 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
     private void CleanupFarObjects()
     {
-        
+
         for (int i = activeObjects.Count - 1; i >= 0; i--)
         {
-            GameObject obj = activeObjects[i];            
+            GameObject obj = activeObjects[i];
             if (obj == null)
             {
                 activeObjects.RemoveAt(i);
@@ -195,7 +213,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
             diferenta.y = 0f;//ca atunci cand calculez distanta sa nu ia in calcul altitudinea obiectului
             if (diferenta.sqrMagnitude > (cleanupRadius * cleanupRadius))//sqrMagnitude pentru eficienta (nu extrage radical din distanta)
             {
-                
+
                 activeObjects.RemoveAt(i);
                 TerrainLayer layer = GetTerrainLayerAtPosition(obj.transform.position);
                 ReturnToPool(obj, layer);
@@ -241,12 +259,12 @@ public class AdvancedFaunaSystem : MonoBehaviour
     // ==========================================
     private IEnumerator TemporalPhaseRoutine()
     {
-        yield return new WaitForSeconds(60f);
+        yield return new WaitForSeconds(30f);
         currentPhase = 1; // Faza 2
         Debug.Log("[Ecosistem VR] Trecere la Faza 2.");
 
         yield return new WaitForSeconds(60f);
-        currentPhase = 2; // Faza 3 (Maturitate)
+        currentPhase = 2; // Faza 3 
         Debug.Log("[Ecosistem VR] Trecere la Faza 3.");
     }
 
@@ -312,4 +330,10 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
         return null;
     }
+}
+
+// Clasa Helper necesara pentru ca scriptul sa poata mapa clonele inapoi la listele lor specifice din pool
+public class PoolIdentifier : MonoBehaviour
+{
+    public GameObject sourcePrefab;
 }
