@@ -80,6 +80,11 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 7392897234712620220}
   m_SourcePrefab: {fileID: 100100000, guid: ded7170360cb9b94299cae1a102636e7, type: 3}
+--- !u!23 &5377594669323435941 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: ded7170360cb9b94299cae1a102636e7, type: 3}
+  m_PrefabInstance: {fileID: 6728545510118662945}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &5882248309856345712 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: ded7170360cb9b94299cae1a102636e7, type: 3}
@@ -102,13 +107,13 @@ LODGroup:
   - screenRelativeHeight: 0.6
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 0}
+    - renderer: {fileID: 5377594669323435941}
   - screenRelativeHeight: 0.3
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 0}
+    - renderer: {fileID: 4173712435732361570, guid: 9f40622b865d82148a27b1570eae80c2, type: 3}
   - screenRelativeHeight: 0.1
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 0}
+    - renderer: {fileID: 2168063575463874576, guid: af5cf5fe0c448dd448bb253e7a0c38b9, type: 3}
   m_Enabled: 1

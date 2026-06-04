@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+
 public class AdvancedFaunaSystem : MonoBehaviour
 {
     [System.Serializable]
@@ -42,6 +43,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
     // Înlocuit: Folosim o listă internă sigură în locul evenimentului static volatil
     private List<PreplacedTree> registeredTrees = new List<PreplacedTree>();
+    private System.Collections.Generic.List<PreplacedTemple> registeredTemples = new System.Collections.Generic.List<PreplacedTemple>();
 
     [Header("Setari Timp Faze (Varianta B)")]
     [SerializeField] private float durationPhase1 = 3f; // Timpul in secunde pentru Faza 1
@@ -62,6 +64,14 @@ public class AdvancedFaunaSystem : MonoBehaviour
         {
             registeredTrees.Add(tree);
         }
+    }
+    public void RegisterPreplacedTemple(PreplacedTemple temple)
+    {
+        if (!registeredTemples.Contains(temple))
+        {
+            registeredTemples.Add(temple);
+        }
+
     }
 
     private void Awake()
@@ -104,6 +114,13 @@ public class AdvancedFaunaSystem : MonoBehaviour
             foreach (var tree in registeredTrees)
             {
                 if (tree != null) tree.HandlePhaseChanged(CurrentPhase);
+            }
+            foreach (PreplacedTemple temple in registeredTemples)
+            {
+                if (temple != null)
+                {
+                    temple.HandlePhaseChanged(CurrentPhase);
+                }
             }
         }
         else if (CurrentPhase == 1 && Time.time >= nextPhaseTime)

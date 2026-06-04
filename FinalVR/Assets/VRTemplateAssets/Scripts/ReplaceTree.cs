@@ -18,12 +18,9 @@ public class PreplacedTree : MonoBehaviour
         if (manager != null)
         {
             manager.RegisterPreplacedTree(this);
-            Debug.Log($"[PreplacedTree] Copacul '{gameObject.name}' s-a înregistrat cu succes.");
+            
         }
-        else
-        {
-            Debug.LogError($"[PreplacedTree] EROARE: Nu am găsit scriptul AdvancedFaunaSystem în scenă!");
-        }
+
 
         // Forțăm starea inițială corectă (Faza 0)
         UpdateTreeVisual(0);
