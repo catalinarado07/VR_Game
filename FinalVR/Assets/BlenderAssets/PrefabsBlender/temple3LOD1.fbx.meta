@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 0bcddd3ecd9ff05478dfc5025be2b0fe
+guid: 95a93ecddbe14204d94eed8643007538
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
@@ -8,17 +8,17 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Base
-    second: {fileID: 2100000, guid: 13c90803269748f4aa375551d527bb2e, type: 2}
+    second: {fileID: 2100000, guid: 20bc530275f28014d9c4239ff5e05328, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Brick.001
-    second: {fileID: 2100000, guid: 5188b0c096c6a45409293be098921804, type: 2}
+    second: {fileID: 2100000, guid: 0397f865c24ac7c4c82e72bf97a0b084, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Glass
-    second: {fileID: 2100000, guid: 2733f789c8e24314880bd12929ccf77b, type: 2}
+    second: {fileID: 2100000, guid: 975803d53141187458db48f6090e1d72, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -94,7 +94,7 @@ ModelImporter:
     blendShapeNormalImportMode: 1
     normalSmoothingSource: 0
   referencedClips: []
-  importAnimation: 1
+  importAnimation: 0
   humanDescription:
     serializedVersion: 3
     human: []
