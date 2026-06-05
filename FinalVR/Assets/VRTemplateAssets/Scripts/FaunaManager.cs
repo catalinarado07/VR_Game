@@ -122,6 +122,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
                     temple.HandlePhaseChanged(CurrentPhase);
                 }
             }
+
         }
         else if (CurrentPhase == 1 && Time.time >= nextPhaseTime)
         {
@@ -132,6 +133,13 @@ public class AdvancedFaunaSystem : MonoBehaviour
             foreach (var tree in registeredTrees)
             {
                 if (tree != null) tree.HandlePhaseChanged(CurrentPhase);
+            }
+            foreach (PreplacedTemple temple in registeredTemples)
+            {
+                if (temple != null)
+                {
+                    temple.HandlePhaseChanged(CurrentPhase);
+                }
             }
         }
 
