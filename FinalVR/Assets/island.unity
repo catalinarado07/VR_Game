@@ -589,8 +589,8 @@ MonoBehaviour:
     phase3Prefabs:
     - {fileID: 1905966464213779755, guid: 8b740aadfa992b94ab43ccfe7058ce9b, type: 3}
     - {fileID: 4474133924779291846, guid: 6303d3251d25f474c885438749fea002, type: 3}
-  durationPhase1: 50
-  durationPhase2: 3600
+  durationPhase1: 2
+  durationPhase2: 5
   cleanupInterval: 0.5
 --- !u!4 &27561924
 Transform:
@@ -9673,15 +9673,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1717954561962503726, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 180.4
+      value: 221.01
       objectReference: {fileID: 0}
     - target: {fileID: 1717954561962503726, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 15.3
+      value: 17.6
       objectReference: {fileID: 0}
     - target: {fileID: 1717954561962503726, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 73.66
+      value: 64.42
       objectReference: {fileID: 0}
     - target: {fileID: 1717954561962503726, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_LocalRotation.w
@@ -12674,6 +12674,18 @@ PrefabInstance:
     m_TransformParent: {fileID: 1517436788}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 3356769c59fbc034585595ffa44440d1, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.07
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3356769c59fbc034585595ffa44440d1, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.07
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3356769c59fbc034585595ffa44440d1, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.07
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3356769c59fbc034585595ffa44440d1, type: 3}
       propertyPath: m_LocalPosition.x
       value: -53.89408
       objectReference: {fileID: 0}
@@ -12712,6 +12724,10 @@ PrefabInstance:
     - target: {fileID: -8679921383154817045, guid: 3356769c59fbc034585595ffa44440d1, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3356769c59fbc034585595ffa44440d1, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 3356769c59fbc034585595ffa44440d1, type: 3}
       propertyPath: m_Name
@@ -30165,6 +30181,7 @@ GameObject:
   - component: {fileID: 2079843975}
   - component: {fileID: 2079843974}
   - component: {fileID: 2079843976}
+  - component: {fileID: 2079843977}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -30281,6 +30298,26 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!114 &2079843977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2079843973}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c9adf4098be8114eab46f80f6541f09, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  sunLight: {fileID: 2079843974}
+  colorDay: {r: 1, g: 0.95, b: 0.8, a: 1}
+  colorPhase2: {r: 1, g: 0.6, b: 0.3, a: 1}
+  colorNight: {r: 0.1, g: 0.15, b: 0.25, a: 1}
+  rotDay: 50
+  rotPhase2: 10
+  rotNight: -10
+  transitionSpeed: 0.5
 --- !u!1001 &2080900498
 PrefabInstance:
   m_ObjectHideFlags: 0
