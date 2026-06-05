@@ -2,14 +2,20 @@
 
 public class PasareZborCerc : MonoBehaviour
 {
+    // Adăugăm o listă de opțiuni (dropdown) pentru Unity Inspector
+    public enum MomentDisparitie { DupaFaza1, DupaFaza2 }
+
+    [Header("Setări Sistem Dispariție")]
+    [SerializeField] private MomentDisparitie candDispare = MomentDisparitie.DupaFaza2;
+
     [Header("Setări Mișcare")]
     [SerializeField] private float vitezaMers = 5f;
-    [SerializeField] private float vitezaRotire = 45f; // Grade pe secundă. Cu cât e mai mare, cu atât cercul e mai mic.
+    [SerializeField] private float vitezaRotire = 45f;
 
     [Header("Efecte de Zbor Realist")]
-    [SerializeField] private float vitezaVal = 3f;      // Cât de repede urcă/coboară (frecvența)
-    [SerializeField] private float inaltimeVal = 0.4f;  // Cât de mult urcă și coboară (amplitudinea)
-    [SerializeField] private float inclinareAripi = 15f; // Înclinarea corpului (Roll) în interiorul cercului
+    [SerializeField] private float vitezaVal = 3f;
+    [SerializeField] private float inaltimeVal = 0.4f;
+    [SerializeField] private float inclinareAripi = 15f;
 
     private float inaltimeInitiala;
     private float offsetAleatoriu;
@@ -17,39 +23,46 @@ public class PasareZborCerc : MonoBehaviour
     private void Start()
     {
         inaltimeInitiala = transform.position.y;
-
-        // Generăm un punct de pornire aleatoriu în timp, ca să nu zboare toate 
-        // păsările perfect sincronizate (să nu urce și să coboare deodată)
         offsetAleatoriu = Random.Range(0f, 100f);
     }
 
     private void Update()
     {
-        // 1. Calculăm direcția "înainte" pe plan orizontal (ignorăm Y pentru a preveni decolarea spre spațiu)
+        // VERIFICARE DISPARIȚIE: Citim faza din managerul tău static
+        VerificaDispariția(AdvancedFaunaSystem.CurrentPhase);
+
+        // --- Restul codului de mișcare rămâne neschimbat ---
         Vector3 directieMers = transform.forward;
         directieMers.y = 0;
 
-        // Mișcarea efectivă în față
         transform.position += directieMers.normalized * vitezaMers * Time.deltaTime;
-
-        // 2. Rotire constantă pe axa Y (asta creează cercul și o face să privească AUTOMAT în sensul de mers)
         transform.Rotate(Vector3.up * vitezaRotire * Time.deltaTime);
 
-        // 3. Modificăm înălțimea (efectul de valuri sus-jos)
         Vector3 pozitieCurenta = transform.position;
         float fazaVal = Time.time * vitezaVal + offsetAleatoriu;
         pozitieCurenta.y = inaltimeInitiala + Mathf.Sin(fazaVal) * inaltimeVal;
         transform.position = pozitieCurenta;
 
-        // 4. Detalii vizuale: Înclinăm pasarea în viraj (Z) și o aplecăm pe X când urcă/coboară
         float unghiY = transform.localEulerAngles.y;
-        float unghiX = Mathf.Cos(fazaVal) * 7f; // Se apleacă ușor cu capul în jos când coboară și în sus când urcă
+        float unghiX = Mathf.Cos(fazaVal) * 7f;
 
-        // Determinăm direcția înclinării aripilor în funcție de sensul cercului (stânga sau dreapta)
         float semnInclinare = Mathf.Sign(vitezaRotire);
         float unghiZ = -inclinareAripi * semnInclinare;
 
-        // Aplicăm rotația finală combinată
         transform.localRotation = Quaternion.Euler(unghiX, unghiY, unghiZ);
+    }
+
+    private void VerificaDispariția(int fazaCurenta)
+    {
+        // 1. Dacă pasărea e setată să dispară după Faza 1 (adică când intrăm în Faza 2, index 1)
+        if (candDispare == MomentDisparitie.DupaFaza1 && fazaCurenta >= 1)
+        {
+            Destroy(gameObject); // Șterge pasărea din scenă
+        }
+        // 2. Dacă pasărea e setată să reziste mai mult, dar intrăm în Faza 3 (Noapte, index 2), dispar TOATE
+        else if (fazaCurenta >= 2)
+        {
+            Destroy(gameObject); // Șterge pasărea din scenă
+        }
     }
 }
