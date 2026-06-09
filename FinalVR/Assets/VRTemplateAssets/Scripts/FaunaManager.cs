@@ -109,6 +109,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
             CurrentPhase = 1; // Faza 2
             nextPhaseTime = Time.time + durationPhase2; // Fixam momentul pentru Faza 3
             Debug.Log("[Ecosistem VR] Trecere la Faza 2.");
+            maxActiveObjects = 100;
 
             // Actualizăm direct toți copacii înregistrați
             foreach (var tree in registeredTrees)
@@ -128,7 +129,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
         {
             CurrentPhase = 2; // Faza 3
             Debug.Log("[Ecosistem VR] Trecere la Faza 3.");
-
+            maxActiveObjects = 80;
             //pentru ceata
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;

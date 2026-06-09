@@ -551,9 +551,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   player: {fileID: 1708551109}
   terrain: {fileID: 764668700}
-  spawnRadiusMin: 20
-  spawnRadiusMax: 40
-  cleanupRadius: 40
+  spawnRadiusMin: 30
+  spawnRadiusMax: 50
+  cleanupRadius: 60
   checkThreshold: 1
   maxActiveObjects: 120
   objectsPerTrigger: 10
