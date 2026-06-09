@@ -129,6 +129,13 @@ public class AdvancedFaunaSystem : MonoBehaviour
             CurrentPhase = 2; // Faza 3
             Debug.Log("[Ecosistem VR] Trecere la Faza 3.");
 
+            //pentru ceata
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.04f;
+            RenderSettings.fogColor = new Color(0.2f, 0.23f, 0.2f);
+
+
             // Actualizăm direct toți copacii înregistrați
             foreach (var tree in registeredTrees)
             {
