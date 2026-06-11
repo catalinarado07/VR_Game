@@ -106,15 +106,15 @@ LODGroup:
   - screenRelativeHeight: 0.6
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 6462961574313085389}
+    - renderer: {fileID: 8353318165145722059, guid: 2c21a2adb88fb1d4ab1570bf09a63a79, type: 3}
   - screenRelativeHeight: 0.3
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 0}
+    - renderer: {fileID: 5091603362242616250, guid: a1bda20e0af81e243a68691b6da9f007, type: 3}
   - screenRelativeHeight: 0.1
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 0}
+    - renderer: {fileID: 6462961574313085389}
   m_Enabled: 1
 --- !u!23 &6462961574313085389 stripped
 MeshRenderer:
