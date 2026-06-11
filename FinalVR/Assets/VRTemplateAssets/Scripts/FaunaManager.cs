@@ -360,22 +360,28 @@ public class AdvancedFaunaSystem : MonoBehaviour
 
         return false;
     }
-
+    /// <summary>
+    /// Determină stratul dominant de textură (TerrainLayer) de pe suprafața 
+    /// terenului la o anumită coordonată globală din scenă.
+    /// </summary>
     private TerrainLayer GetTerrainLayerAtPosition(Vector3 worldPos)
-    {
+    {   // 1. Transformarea coordonatelor globale (X, Z) în coordonate locale pe harta de texturi (Alphamap)
         int mapX = Mathf.RoundToInt(((worldPos.x - terrain.transform.position.x) / terrainData.size.x) * terrainData.alphamapWidth);
         int mapZ = Mathf.RoundToInt(((worldPos.z - terrain.transform.position.z) / terrainData.size.z) * terrainData.alphamapHeight);
+        // 2. Verificarea limitelor pentru a preveni erori de tip IndexOutOfRangeException
 
         if (mapX < 0 || mapX >= terrainData.alphamapWidth || mapZ < 0 || mapZ >= terrainData.alphamapHeight)
         {
             return null;
         }
 
+        // 3. Extragerea vectorului tridimensional de mixaj al texturilor (Splatmap) pentru pixelul curent
         float[,,] splatmapData = terrainData.GetAlphamaps(mapX, mapZ, 1, 1);
 
         float maxMix = 0f;
         int maxIndex = 0;
 
+        // 4. Identificarea texturii cu ponderea (opacitatea) cea mai mare în acel punct
         for (int n = 0; n < terrainData.alphamapLayers; n++)
         {
             if (splatmapData[0, 0, n] > maxMix)
@@ -384,6 +390,8 @@ public class AdvancedFaunaSystem : MonoBehaviour
                 maxIndex = n;
             }
         }
+
+        // 5. Returnarea referinței către obiectul TerrainLayer dominant
         if (terrainData.terrainLayers.Length > maxIndex)
         {
             return terrainData.terrainLayers[maxIndex];
