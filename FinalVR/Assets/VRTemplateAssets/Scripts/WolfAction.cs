@@ -4,82 +4,105 @@ using UnityEngine.AI;
 [RequireComponent(typeof(NavMeshAgent))]
 public class WolfAI : MonoBehaviour
 {
-    [Header("Configurare Viteze pe Faze")]
-    [SerializeField] private float speedPhase1 = 3.5f; // Faza 0 (Normală)
-    [SerializeField] private float speedPhase2 = 5.5f; // Faza 1 (Declin - aleargă agitat)
-    [SerializeField] private float speedPhase3 = 1.8f; // Faza 2 (Colaps - slăbit/lent)
+    [Header("Configurare Viteze")]
+    [SerializeField] private float speedPhase1 = 3.5f;
+    [SerializeField] private float speedPhase2 = 5.5f;
+    [SerializeField] private float speedPhase3 = 1.8f;
 
-    [Header("Sistem Patrulare (Waypoints)")]
+    [Header("Sistem Patrulare")]
     [SerializeField] private Transform[] waypoints;
-    [SerializeField] private float waypointTolerance = 1.2f;
+    [SerializeField] private float waypointTolerance = 1.0f;
 
     private NavMeshAgent _agent;
+    private Animator _animator;
     private int _currentWaypointIndex = 0;
-    private int _lastCheckedPhase = -1; // Memorează ultima fază procesată intern
+    private int _lastCheckedPhase = -1;
 
     private void Awake()
     {
         _agent = GetComponent<NavMeshAgent>();
+        _animator = GetComponent<Animator>();
     }
 
     private void Start()
     {
-        // Sincronizează viteza inițială pe baza fazei pornite în AdvancedFaunaSystem
+        // 1. Verificare inițială NavMesh
+        if (_agent.isOnNavMesh)
+        {
+            Debug.Log("[WolfAI] Agentul este pe NavMesh la pornire.");
+        }
+        else
+        {
+            Debug.LogWarning("[WolfAI] Agentul NU este pe NavMesh! Încerc ancorarea forțată...");
+            NavMeshHit closestHit;
+            if (NavMesh.SamplePosition(transform.position, out closestHit, 5.0f, NavMesh.AllAreas))
+            {
+                transform.position = closestHit.position;
+                _agent.enabled = true;
+                Debug.Log("[WolfAI] Ancorare reușită pe poziția: " + closestHit.position);
+            }
+            else
+            {
+                Debug.LogError("[WolfAI] EROARE: Lupul este prea departe de orice suprafață NavMesh!");
+            }
+        }
+
         UpdateSpeedBasedOnSystemPhase();
-        MoveToNextWaypoint();
+        MoveToRandomPosition();
     }
 
     private void Update()
     {
-        // Algoritm de patrulare ciclică
+        // Verificăm starea agentului
+        if (!_agent.isActiveAndEnabled || !_agent.isOnNavMesh) return;
+
+        // Verificăm dacă faza s-a schimbat
+        if (AdvancedFaunaSystem.CurrentPhase != _lastCheckedPhase)
+        {
+            UpdateSpeedBasedOnSystemPhase();
+        }
+
+        // Verificăm distanța
         if (!_agent.pathPending && _agent.remainingDistance <= waypointTolerance)
         {
-            // Verificăm și actualizăm viteza doar când lupul își schimbă destinația
-            UpdateSpeedBasedOnSystemPhase();
-            MoveToNextWaypoint();
+            Debug.Log($"[WolfAI] Am ajuns la waypoint-ul {_currentWaypointIndex}, caut următorul.");
+            MoveToRandomPosition();
+        }
+
+        // Animație
+        if (_animator != null)
+        {
+            _animator.SetFloat("Speed", _agent.velocity.magnitude);
         }
     }
 
-    /// <summary>
-    /// Trite trimiterea agentului către următoarea poziție din listă.
-    /// </summary>
-    private void MoveToNextWaypoint()
+    private void MoveToRandomPosition()
     {
-        if (waypoints.Length == 0) return;
+        // 1. Generăm o poziție aleatorie într-o rază de 20 de metri față de lup
+        Vector3 randomDirection = Random.insideUnitSphere * 20f;
+        randomDirection += transform.position;
 
-        _agent.destination = waypoints[_currentWaypointIndex].position;
-        _currentWaypointIndex = (_currentWaypointIndex + 1) % waypoints.Length;
+        // 2. Căutăm cel mai apropiat punct valid de NavMesh
+        NavMeshHit hit;
+        if (NavMesh.SamplePosition(randomDirection, out hit, 20f, NavMesh.AllAreas))
+        {
+            _agent.SetDestination(hit.position);
+            Debug.Log("Lupul explorează o zonă nouă: " + hit.position);
+        }
     }
 
-    /// <summary>
-    /// Interoghează proprietatea statică din AdvancedFaunaSystem și modifică viteza la nevoie.
-    /// </summary>
     private void UpdateSpeedBasedOnSystemPhase()
     {
-        // Preluăm faza curentă (0, 1 sau 2) din scriptul tău manager
         int systemPhase = AdvancedFaunaSystem.CurrentPhase;
 
-        // Dacă faza sistemului nu s-a schimbat de la ultima verificare, facem return timpuriu (optimizare)
-        if (systemPhase == _lastCheckedPhase) return;
-
-        // Alocăm viteza corespunzătoare
-        switch (systemPhase)
+        _agent.speed = systemPhase switch
         {
-            case 0:
-                _agent.speed = speedPhase1;
-                break;
-            case 1:
-                _agent.speed = speedPhase2;
-                break;
-            case 2:
-                _agent.speed = speedPhase3;
-                break;
-            default:
-                _agent.speed = speedPhase1;
-                break;
-        }
+            1 => speedPhase2,
+            2 => speedPhase3,
+            _ => speedPhase1
+        };
 
         _lastCheckedPhase = systemPhase;
-        Debug.Log($"[WolfAI] Viteza lupului a fost adaptată la {_agent.speed} m/s pentru Faza {systemPhase}.");
+        Debug.Log($"[WolfAI] Faza {systemPhase} activată. Viteza setată la: {_agent.speed}");
     }
 }
