@@ -131,10 +131,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
             Debug.Log("[Ecosistem VR] Trecere la Faza 3.");
             maxActiveObjects = 80;
             //pentru ceata
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.04f;
-            RenderSettings.fogColor = new Color(0.2f, 0.23f, 0.2f);
+            StartCoroutine(ApplyFogCoroutine());
 
 
             // Actualizăm direct toți copacii înregistrați
@@ -162,6 +159,19 @@ public class AdvancedFaunaSystem : MonoBehaviour
             lastPlayerPosition = player.position;
             GenerateFaunaInRing();
         }
+    }
+    private IEnumerator ApplyFogCoroutine()
+    {
+        // Așteptăm un frame pentru a ne asigura că alte sisteme de iluminare au terminat de inițializat
+        yield return null;
+
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogDensity = 0.04f;
+        RenderSettings.fogColor = new Color(0.2f, 0.23f, 0.2f);
+
+        // Forțăm o actualizare a mediului
+        DynamicGI.UpdateEnvironment();
     }
 
     // ==========================================
@@ -399,6 +409,7 @@ public class AdvancedFaunaSystem : MonoBehaviour
         return null;
     }
 }
+
 
 public class PoolIdentifier : MonoBehaviour
 {
