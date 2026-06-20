@@ -26,13 +26,7 @@ public class WolfAI : MonoBehaviour
 
     private void Start()
     {
-        // 1. Verificare inițială NavMesh
-        if (_agent.isOnNavMesh)
-        {
-            Debug.Log("[WolfAI] Agentul este pe NavMesh la pornire.");
-        }
-        else
-        {
+
             Debug.LogWarning("[WolfAI] Agentul NU este pe NavMesh! Încerc ancorarea forțată...");
             NavMeshHit closestHit;
             if (NavMesh.SamplePosition(transform.position, out closestHit, 5.0f, NavMesh.AllAreas))
@@ -45,7 +39,7 @@ public class WolfAI : MonoBehaviour
             {
                 Debug.LogError("[WolfAI] EROARE: Lupul este prea departe de orice suprafață NavMesh!");
             }
-        }
+        
 
         UpdateSpeedBasedOnSystemPhase();
         MoveToRandomPosition();
