@@ -33,12 +33,9 @@ public class WolfAI : MonoBehaviour
             {
                 transform.position = closestHit.position;
                 _agent.enabled = true;
-                Debug.Log("[WolfAI] Ancorare reușită pe poziția: " + closestHit.position);
+
             }
-            else
-            {
-                Debug.LogError("[WolfAI] EROARE: Lupul este prea departe de orice suprafață NavMesh!");
-            }
+
         
 
         UpdateSpeedBasedOnSystemPhase();
@@ -59,7 +56,7 @@ public class WolfAI : MonoBehaviour
         // Verificăm distanța
         if (!_agent.pathPending && _agent.remainingDistance <= waypointTolerance)
         {
-            Debug.Log($"[WolfAI] Am ajuns la waypoint-ul {_currentWaypointIndex}, caut următorul.");
+            
             MoveToRandomPosition();
         }
 
@@ -81,8 +78,7 @@ public class WolfAI : MonoBehaviour
         if (NavMesh.SamplePosition(randomDirection, out hit, 20f, NavMesh.AllAreas))
         {
             _agent.SetDestination(hit.position);
-            Debug.Log("Lupul explorează o zonă nouă: " + hit.position);
-        }
+                 }
     }
 
     private void UpdateSpeedBasedOnSystemPhase()
@@ -97,6 +93,5 @@ public class WolfAI : MonoBehaviour
         };
 
         _lastCheckedPhase = systemPhase;
-        Debug.Log($"[WolfAI] Faza {systemPhase} activată. Viteza setată la: {_agent.speed}");
-    }
+            }
 }
