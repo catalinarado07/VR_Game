@@ -4,11 +4,21 @@ using UnityEngine.AI;
 [RequireComponent(typeof(NavMeshAgent))]
 public class BearAI : MonoBehaviour
 {
+    [Header("Sistem Viață")]
+    [SerializeField] private float maxHealth = 100f;
+    private float currentHealth;
+
     [Header("Detecție Player & Atac")]
     [SerializeField] private Transform playerTransform;
     [SerializeField] private float detectionRadius = 12f;
     [SerializeField] private float attackRadius = 3f;
     [SerializeField] private float chaseSpeed = 5.5f;
+
+    [Header("Sistem Atacuri")]
+    [SerializeField] private float attackCooldown = 1.5f;
+    private float _lastAttackTime = 0f;
+    private int _attackIndex = 0;
+    private static readonly string[] AttackTriggers = { "Attack1", "Attack3", "Attack5" };
 
     [Header("Sistem Patrulare Continuă")]
     [SerializeField] private float walkSpeed = 2.2f;
@@ -28,11 +38,10 @@ public class BearAI : MonoBehaviour
 
     private void Start()
     {
+        currentHealth = maxHealth;
         _agent.enabled = false;
 
-        Debug.LogWarning("[BearAI] Ancorare inițială a ursului pe NavMesh...");
         NavMeshHit closestHit;
-
         if (NavMesh.SamplePosition(transform.position, out closestHit, 10.0f, NavMesh.AllAreas))
         {
             transform.position = closestHit.position;
@@ -64,87 +73,119 @@ public class BearAI : MonoBehaviour
 
         float distanceToPlayer = Vector3.Distance(transform.position, playerTransform.position);
 
-        // 1. DISTANȚA E SUB 3 METRI -> ATACĂ (STĂ PE LOC ȘI SE ROTESTE)
         if (distanceToPlayer <= attackRadius)
         {
-            _agent.isStopped = true;
-            _agent.velocity = Vector3.zero; // Îi tăiem orice viteză reziduală fizică
+            _isAttacking = true;
+            _isChasing = false;
+
+            _agent.ResetPath();
+            _agent.velocity = Vector3.zero;
 
             // Rotire spre jucător
             Vector3 direction = (playerTransform.position - transform.position).normalized;
             direction.y = 0;
             if (direction != Vector3.zero)
-            {
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 5f);
+
+            // Atacuri alternante cu cooldown
+            if (Time.time - _lastAttackTime >= attackCooldown)
+            {
+                string trigger = AttackTriggers[_attackIndex];
+                _attackIndex = (_attackIndex + 1) % AttackTriggers.Length;
+
+                _animator.ResetTrigger("Attack1");
+                _animator.ResetTrigger("Attack3");
+                _animator.ResetTrigger("Attack5");
+                _animator.SetTrigger(trigger);
+
+                _lastAttackTime = Time.time;
+                Debug.Log($"[BearAI] Atac: {trigger}");
             }
         }
-        // 2. DISTANȚA E ÎNTRE 3 ȘI 12 METRI -> ALERAGĂ SPRE JUCĂTOR
-        else if (distanceToPlayer > attackRadius && distanceToPlayer <= detectionRadius)
+        else if (distanceToPlayer <= detectionRadius)
         {
+            _isAttacking = false;
+            _isChasing = true;
+
             _agent.isStopped = false;
             _agent.speed = chaseSpeed;
             _agent.SetDestination(playerTransform.position);
         }
-        // 3. DISTANȚA E MAI MARE DE 12 METRI -> PATRULARE LINIȘTITĂ (STILUL LUPULUI)
         else
         {
+            _isAttacking = false;
+            _isChasing = false;
+
             _agent.isStopped = false;
             _agent.speed = walkSpeed;
 
-            // Își caută punct nou doar dacă a ajuns la cel curent
             if (!_agent.pathPending && _agent.remainingDistance <= zoneTolerance)
-            {
                 MoveToRandomPosition();
-            }
         }
     }
 
-   
     private void UpdateAnimations()
     {
         if (_animator == null) return;
 
-        string targetTrigger = "Idle";
+        // Atacurile sunt gestionate direct în HandleAIBehavior
+        // Aici gestionăm doar stările de mișcare
+        if (_isAttacking) return;
 
-        // CRITIC: Schimbăm ordinea! Verificăm INTÂI dacă ursul trebuie să atace sau dacă e oprit forțat.
-        // Astfel ignorăm complet dacă `.velocity.magnitude` e mai mare de 0.1 din cauza coliziunilor.
-        if (_isAttacking || _agent.isStopped)
+        string targetTrigger;
+
+        if (_isChasing)
         {
-            targetTrigger = "Combat Idle";
+            targetTrigger = "Run Forward";
         }
-        else if (_agent.velocity.magnitude > 0.1f && !_agent.isStopped)
+        else if (_agent.velocity.magnitude > 0.1f)
         {
-            targetTrigger = _isChasing ? "Run Forward" : "WalkForward";
+            targetTrigger = "WalkForward";
         }
         else
         {
             targetTrigger = "Idle";
         }
 
-        // Aplicăm trigger-ul doar la schimbarea reală de stare
         if (_currentAnimationState != targetTrigger)
         {
             _animator.ResetTrigger("Idle");
             _animator.ResetTrigger("WalkForward");
             _animator.ResetTrigger("Run Forward");
             _animator.ResetTrigger("Combat Idle");
+            _animator.ResetTrigger("Attack1");
+            _animator.ResetTrigger("Attack3");
+            _animator.ResetTrigger("Attack5");
 
             _animator.SetTrigger(targetTrigger);
             _currentAnimationState = targetTrigger;
-            Debug.Log($"[BearAI] Blocare stare nouă confirmată: {targetTrigger}");
         }
     }
+
     private void MoveToRandomPosition()
     {
-        if (!_agent.isActiveAndEnabled || !_agent.isOnNavMesh || _isChasing) return;
+        if (!_agent.isActiveAndEnabled || !_agent.isOnNavMesh) return;
 
         Vector3 randomDirection = Random.insideUnitSphere * 20f;
         randomDirection += transform.position;
 
         NavMeshHit hit;
         if (NavMesh.SamplePosition(randomDirection, out hit, 20f, NavMesh.AllAreas))
-        {
             _agent.SetDestination(hit.position);
+    }
+
+    public void TakeDamage(float amount)
+    {
+        currentHealth -= amount;
+        Debug.Log($"[BearAI] Ursul a primit {amount} damage. Viață rămasă: {currentHealth}/{maxHealth}");
+
+        if (currentHealth <= 0)
+        {
+            QuestManager qManager = Object.FindFirstObjectByType<QuestManager>();
+            if (qManager != null)
+                qManager.CompleteQuest();
+
+            Destroy(gameObject);
         }
     }
 }
