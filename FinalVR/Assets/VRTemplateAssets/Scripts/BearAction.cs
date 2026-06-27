@@ -29,7 +29,7 @@ public class BearAI : MonoBehaviour
     private bool _isChasing = false;
     private bool _isAttacking = false;
     private string _currentAnimationState = "";
-
+    private bool _isDead = false;
     private void Awake()
     {
         _agent = GetComponent<NavMeshAgent>();
@@ -176,11 +176,15 @@ public class BearAI : MonoBehaviour
 
     public void TakeDamage(float amount)
     {
+        if (_isDead) return; 
+
         currentHealth -= amount;
         Debug.Log($"[BearAI] Ursul a primit {amount} damage. Viață rămasă: {currentHealth}/{maxHealth}");
 
         if (currentHealth <= 0)
         {
+            _isDead = true; 
+
             QuestManager qManager = Object.FindFirstObjectByType<QuestManager>();
             if (qManager != null)
                 qManager.CompleteQuest();
