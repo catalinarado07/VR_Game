@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.AI;
+using System.Collections;
 
 [RequireComponent(typeof(NavMeshAgent))]
 public class BearAI : MonoBehaviour
@@ -30,6 +31,12 @@ public class BearAI : MonoBehaviour
     private bool _isAttacking = false;
     private string _currentAnimationState = "";
     private bool _isDead = false;
+
+    [Header("Sunete Atac")]
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioClip[] attackSounds; 
+    [SerializeField] private AudioClip deathSound;
+
     private void Awake()
     {
         _agent = GetComponent<NavMeshAgent>();
@@ -97,6 +104,12 @@ public class BearAI : MonoBehaviour
                 _animator.ResetTrigger("Attack3");
                 _animator.ResetTrigger("Attack5");
                 _animator.SetTrigger(trigger);
+
+                if (audioSource != null && attackSounds.Length > 0)
+                {
+                    AudioClip clip = attackSounds[Random.Range(0, attackSounds.Length)];
+                    audioSource.PlayOneShot(clip);
+                }
 
                 _lastAttackTime = Time.time;
                 Debug.Log($"[BearAI] Atac: {trigger}");
@@ -176,20 +189,42 @@ public class BearAI : MonoBehaviour
 
     public void TakeDamage(float amount)
     {
-        if (_isDead) return; 
+        if (_isDead) return;
 
         currentHealth -= amount;
         Debug.Log($"[BearAI] Ursul a primit {amount} damage. Viață rămasă: {currentHealth}/{maxHealth}");
 
         if (currentHealth <= 0)
         {
-            _isDead = true; 
-
-            QuestManager qManager = Object.FindFirstObjectByType<QuestManager>();
-            if (qManager != null)
-                qManager.CompleteQuest();
-
-            Destroy(gameObject);
+            _isDead = true;
+            StartCoroutine(DeathSequence());
         }
+    }
+    private IEnumerator DeathSequence()
+    {
+        // Oprim agentul
+        _agent.isStopped = true;
+        _agent.velocity = Vector3.zero;
+
+        // Pornim animația Death
+        _animator.ResetTrigger("Attack1");
+        _animator.ResetTrigger("Attack3");
+        _animator.ResetTrigger("Attack5");
+        _animator.ResetTrigger("Run Forward");
+        _animator.ResetTrigger("WalkForward");
+        _animator.ResetTrigger("Idle");
+        _animator.SetTrigger("Death");
+
+        if (audioSource != null && deathSound != null)
+            audioSource.PlayOneShot(deathSound);
+
+        // Așteptăm durata animației — modifică 3f după cât durează animația ta
+        yield return new WaitForSeconds(3f);
+
+        QuestManager qManager = Object.FindFirstObjectByType<QuestManager>();
+        if (qManager != null)
+            qManager.CompleteQuest();
+
+        Destroy(gameObject);
     }
 }

@@ -13,7 +13,7 @@ public class BearPlatformAligner : MonoBehaviour
 
     [Header("Setări Înclinare Corp")]
     public float bodyOffset = 0.1f;
-    public float zOffsetFrontBack = 0.8f; // Potrivește lungimea ursului (mai mare decât lupul)
+    public float zOffsetFrontBack = 0.8f;
 
     [Header("Setări Picioare")]
     public float footOffset = 0.02f;
@@ -37,18 +37,12 @@ public class BearPlatformAligner : MonoBehaviour
 
         if (groundFront && groundBack)
         {
-            // Înălțimea corpului = media dintre cele două puncte
+            // ✅ Doar Y-ul, fără nicio rotație
             Vector3 targetPosition = transform.position;
             targetPosition.y = ((hitFront.point.y + hitBack.point.y) / 2f) + bodyOffset;
             transform.position = targetPosition;
-
-            // Rotație după panta exactă a terenului
-            Vector3 slopeDirection = (hitFront.point - hitBack.point).normalized;
-            Vector3 surfaceNormal = (hitFront.normal + hitBack.normal).normalized;
-            transform.rotation = Quaternion.LookRotation(slopeDirection, surfaceNormal);
         }
 
-        // Lipim platformele de picioare pe sol
         PositionSinglePlatform(frontLeftPlatform);
         PositionSinglePlatform(frontRightPlatform);
         PositionSinglePlatform(backLeftPlatform);
@@ -67,8 +61,6 @@ public class BearPlatformAligner : MonoBehaviour
             Vector3 newPosition = platform.position;
             newPosition.y = footHit.point.y + footOffset;
             platform.position = newPosition;
-
-            platform.rotation = Quaternion.FromToRotation(transform.up, footHit.normal) * transform.rotation;
         }
     }
 }
