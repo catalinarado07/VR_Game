@@ -28,7 +28,7 @@ public class MenuManager : MonoBehaviour
         if (completePanel != null)
             completePanel.SetActive(false);
 
-        // ✅ Start si Continue se schimba intre ele
+      
         if (startButton != null)
             startButton.SetActive(!_gameStarted);
         if (continueButton != null)

@@ -162,16 +162,12 @@ public class AdvancedFaunaSystem : MonoBehaviour
     }
     private IEnumerator ApplyFogCoroutine()
     {
-        // Așteptăm un frame pentru a ne asigura că alte sisteme de iluminare au terminat de inițializat
-        yield return null;
+        yield return new WaitForSeconds(0.5f); // așteptăm mai mult decât un frame
 
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogDensity = 0.04f;
         RenderSettings.fogColor = new Color(0.2f, 0.23f, 0.2f);
-
-        // Forțăm o actualizare a mediului
-        DynamicGI.UpdateEnvironment();
     }
 
     // ==========================================
